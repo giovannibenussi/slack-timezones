@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Team times, horizontal widget</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --page: light-dark(#ececee, #0c0c0e);
+      --ink: light-dark(#1d1d1f, #f5f5f7);
+      --muted: light-dark(#6e6e73, #98989f);
+      --card: light-dark(#ffffff, #1c1c1e);
+      --line: light-dark(#e3e3e8, #2e2e32);
+      --plus: light-dark(#e6e6eb, #3a3a3e);
+      --chip: light-dark(#ffffff, #1c1c1e);
+      --chip-on: light-dark(#1d1d1f, #f5f5f7);
+      --chip-on-ink: light-dark(#ffffff, #1c1c1e);
+      --warn: light-dark(#6e4c16, #e6c27a);
+      --warn-bg: light-dark(#f8f1e2, #2a2418);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--ink);
+    }
+    main {
+      width: min(820px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 36px 0 64px;
+    }
+    h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.03em; margin: 0 0 8px; }
+    h2 { font-size: 15px; font-weight: 600; letter-spacing: -0.02em; margin: 0; }
+    p { margin: 0; }
+    .lede { color: var(--muted); font-size: 14px; line-height: 1.45; max-width: 62ch; }
+    .block { margin-top: 28px; }
+    .note { margin-top: 6px; color: var(--muted); font-size: 13px; line-height: 1.45; max-width: 68ch; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; font-variant-numeric: tabular-nums; }
+    th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+    th:first-child, td:first-child { text-align: left; }
+    th { color: var(--muted); font-weight: 500; }
+    .widths { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+    .widths label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--line);
+      background: var(--chip);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .widths input { accent-color: var(--ink); }
+    .widths label:has(input:checked) {
+      background: var(--chip-on);
+      color: var(--chip-on-ink);
+      border-color: var(--chip-on);
+    }
+    .stage { margin-top: 10px; }
+    .widget {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 14px;
+      min-height: 112px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .size-label { margin-top: 8px; color: var(--muted); font-size: 12px; }
+    .more { margin-top: 6px; color: var(--muted); font-size: 12px; }
+    .flag {
+      display: inline-block;
+      margin-top: 8px;
+      background: var(--warn-bg);
+      color: var(--warn);
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .time { font-weight: 590; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .names { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .pile, .acc { display: flex; align-items: center; flex: none; }
+    .pile-apart, .acc { gap: 4px; }
+    .av, .plus {
+      width: var(--s, 22px);
+      height: var(--s, 22px);
+      border-radius: 50%;
+      flex: none;
+      box-sizing: border-box;
+      display: grid;
+      place-items: center;
+    }
+    .av { overflow: hidden; background: var(--line); border: 2px solid var(--card); }
+    .pile-apart .av { border-color: var(--line); }
+    .av svg { width: 100%; height: 100%; display: block; }
+    .pile-overlap .av, .pile-overlap .plus { margin-left: calc(var(--s) * -0.28); position: relative; }
+    .pile-overlap .av:first-child { margin-left: 0; }
+    .pile-overlap .av:nth-child(1) { z-index: 4; }
+    .pile-overlap .av:nth-child(2) { z-index: 3; }
+    .pile-overlap .av:nth-child(3) { z-index: 2; }
+    .pile-overlap .plus { z-index: 1; }
+    .plus {
+      background: var(--plus);
+      color: var(--ink);
+      font-size: calc(var(--s) * 0.36);
+      font-weight: 590;
+      border: 2px solid var(--card);
+      letter-spacing: -0.03em;
+    }
+    .mark { width: 14px; height: 14px; color: var(--muted); flex: none; }
+    .clusters { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+    .cluster { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+    .cluster .time { font-size: 20px; }
+    .rows {
+      display: grid;
+      grid-auto-flow: column;
+      grid-template-rows: repeat(3, 34px);
+      grid-auto-columns: minmax(0, 1fr);
+      column-gap: 18px;
+    }
+    .row { display: flex; align-items: center; gap: 8px; min-width: 0; height: 34px; }
+    .row .time { font-size: 13px; }
+    .row .names { flex: 1; }
+    .tiles { display: grid; gap: 12px; align-items: start; }
+    .tile { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+    .tile-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .tile .time { font-size: 15px; }
+    .gauges, .dials, .stats { display: grid; gap: 12px; align-items: center; }
+    .gauge { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .gauge .copy, .stat .copy { min-width: 0; }
+    .gauge .time { font-size: 14px; }
+    .ring-wrap { position: relative; width: 44px; height: 44px; flex: none; }
+    .ring { width: 44px; height: 44px; display: block; }
+    .ring .track { fill: none; stroke: var(--line); stroke-width: 3; }
+    .ring .fill { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+    .ring-wrap .av { position: absolute; left: 10px; top: 10px; --s: 24px; border-width: 0; }
+    .dial-item { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .dial { width: 76px; height: 50px; color: var(--ink); }
+    .dial line { stroke-width: 2.2; stroke-linecap: round; }
+    .dial .on { stroke: currentColor; }
+    .dial .off { stroke: var(--line); }
+    .dial text { fill: currentColor; font-size: 12px; font-weight: 590; font-family: inherit; }
+    .dial-item .names { max-width: 100%; text-align: center; }
+    .stat { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .stat .time { font-size: 22px; }
+    .stat.solo .time { font-size: 34px; }
+    .mini-ring { width: 28px; height: 28px; flex: none; }
+    .mini-ring .track { fill: none; stroke: var(--line); stroke-width: 3; }
+    .mini-ring .fill { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+    .skip { color: var(--muted); font-size: 13px; line-height: 1.45; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Team times</h1>
+    <p class="lede">A Root Search widget is a short, wide card. You pick the width. The extension picks a template, and that template decides how many people fit and where a photo can sit.</p>
+
+    <section class="block">
+      <h2>How many groups fit</h2>
+      <p class="note">Five groups in this sample: 9:50 PM has five people, 6:50 PM has two, 5:50 PM has three, and two people are alone. Rows are the only template that shows all five from half width up.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Template</th>
+            <th>Quarter</th>
+            <th>Third</th>
+            <th>Half</th>
+            <th>Two-thirds</th>
+            <th>Three-quarters</th>
+            <th>Full</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>List rows</td><td>3</td><td>3</td><td>6</td><td>6</td><td>9</td><td>9</td></tr>
+          <tr><td>List tiles</td><td>1</td><td>1</td><td>2</td><td>2</td><td>3</td><td>4</td></tr>
+          <tr><td>Gauges</td><td>1</td><td>2</td><td>3</td><td>4</td><td>4</td><td>4</td></tr>
+          <tr><td>Stats</td><td>1</td><td>1</td><td>2</td><td>3</td><td>3</td><td>4</td></tr>
+        </tbody>
+      </table>
+      <p class="note">Past 12 items, the rest are dropped. A card pages through at most four pages, so a narrow card never reaches the later groups. One icon per list item. Extra photos can only be accessories in a row. Nothing overlaps. List text has no size control. A dial value fits about five characters, so the time becomes 9:50. Charts, media, a timer, and a single status do not hold a roster.</p>
+    </section>
+
+    <section class="block">
+      <h2>The pile, in a wide card</h2>
+      <p class="flag">No template draws this</p>
+      <div class="stage">
+        <div class="widget" id="pile" style="width: min(760px, 100%)"></div>
+      </div>
+      <p class="note">Two or three faces sit apart. Five overlap, with +2 for the two that are hidden. The time can be large because the card is one strip. Raycast will not draw a custom strip, overlapping circles, or a chosen font size.</p>
+    </section>
+
+    <section class="block">
+      <h2>What the templates can draw</h2>
+      <div class="widths" role="radiogroup" aria-label="Card width">
+        <label><input type="radio" name="width" value="3"> Quarter</label>
+        <label><input type="radio" name="width" value="4"> Third</label>
+        <label><input type="radio" name="width" value="6"> Half</label>
+        <label><input type="radio" name="width" value="8"> Two-thirds</label>
+        <label><input type="radio" name="width" value="9"> Three-quarters</label>
+        <label><input type="radio" name="width" value="12" checked> Full</label>
+      </div>
+
+      <div class="block">
+        <h2>List rows</h2>
+        <p class="note">Three rows per column. The first groups stay in the left column, which is the only column at quarter and third width.</p>
+        <div class="stage" id="rows"></div>
+      </div>
+
+      <div class="block">
+        <h2>List tiles</h2>
+        <p class="note">The photo, the names, and the day mark sit above the time. Full width fits four groups, so one group stays on the next page.</p>
+        <div class="stage" id="tiles"></div>
+      </div>
+
+      <div class="block">
+        <h2>List tiles, extra faces at the end of that line</h2>
+        <p class="note">The other faces are accessories, so they sit in a row after the names. They do not stack.</p>
+        <div class="stage" id="tiles-faces"></div>
+      </div>
+
+      <div class="block">
+        <h2>Gauges, rings</h2>
+        <p class="note">One photo inside the ring. The time and the names sit beside it. The ring is how far through their local day it is. The item title is only in the tooltip once a value and a subtitle are showing.</p>
+        <div class="stage" id="rings"></div>
+      </div>
+
+      <div class="block">
+        <h2>Gauges, dials</h2>
+        <p class="note">No photos. The value under the arc is 9:50, because about five characters fit. The names are the title under that.</p>
+        <div class="stage" id="dials"></div>
+      </div>
+
+      <div class="block">
+        <h2>Stats</h2>
+        <p class="note">The time is the large number, which is the closest the templates get to a bigger font. The names are the title under it. A ring beside the number uses the same day fraction. There is no photo. One stat on the card is drawn larger. Several sit in a row.</p>
+        <div class="stage" id="stats"></div>
+      </div>
+    </section>
+  </main>
+  <script>
+    var looks = [
+      { skin: "#f0c7a8", hair: "#3a2418", shirt: "#31425f", style: "bob" },
+      { skin: "#e0b08a", hair: "#1c1c1c", shirt: "#3a3a3a", style: "short", glasses: true },
+      { skin: "#f3d2b5", hair: "#24160f", shirt: "#6e3344", style: "long" },
+      { skin: "#c48a62", hair: "#1a120e", shirt: "#2f4a3a", style: "short" },
+      { skin: "#c6865a", hair: "#1a120e", shirt: "#4a3d66", style: "bun" },
+      { skin: "#f6d3b8", hair: "#241810", shirt: "#8a4634", style: "bob" },
+      { skin: "#f2c9a8", hair: "#6a4428", shirt: "#2c4d6e", style: "short", glasses: true },
+      { skin: "#f7d7b8", hair: "#c4a15a", shirt: "#2f5c58", style: "short" },
+      { skin: "#efc7a4", hair: "#1c1c1c", shirt: "#4d5560", style: "curly" },
+      { skin: "#8d5a3c", hair: "#140e0c", shirt: "#a07a32", style: "short" },
+      { skin: "#f8dcc6", hair: "#a24b32", shirt: "#35543e", style: "long" },
+      { skin: "#d9a57a", hair: "#2a1c14", shirt: "#5c4636", style: "curly", glasses: true }
+    ];
+    var names = ["Ana", "Mateo", "Camila", "Luis", "Priya", "Maya", "Jordan", "Quinn", "Riley", "Noah", "Avery", "Sam"];
+    var groups = [
+      { time: "9:50 PM", short: "9:50", day: 21.83 / 24, mark: "moon", people: [0, 1, 2, 3, 4] },
+      { time: "7:50 PM", short: "7:50", day: 19.83 / 24, mark: "cloud", people: [5] },
+      { time: "6:50 PM", short: "6:50", day: 18.83 / 24, mark: "cloud", people: [6, 7] },
+      { time: "5:50 PM", short: "5:50", day: 17.83 / 24, mark: "sun", people: [8, 9, 10] },
+      { time: "4:50 PM", short: "4:50", day: 16.83 / 24, mark: "sun", people: [11] }
+    ];
+    var frames = { 3: 240, 4: 300, 6: 440, 8: 560, 9: 640, 12: 760 };
+    var widthNames = { 3: "Quarter", 4: "Third", 6: "Half", 8: "Two-thirds", 9: "Three-quarters", 12: "Full" };
+
+    function hair(style, color) {
+      if (style === "bob") return '<path d="M18 31c1-13 7-19 14-19s13 6 14 19c-1 1-4-1-6-3 0 7-2 12-8 12s-8-5-8-12c-2 2-5 4-6 3z" fill="' + color + '"/>';
+      if (style === "long") return '<path d="M19 30c1-13 6-18 13-18s12 5 13 18c0 8-1 16-4 20-2-8-3-12-9-12s-7 4-9 12c-3-4-4-12-4-20z" fill="' + color + '"/>';
+      if (style === "bun") return '<circle cx="32" cy="11" r="6" fill="' + color + '"/><path d="M20 30c1-12 6-16 12-16s11 4 12 16c-2-6-6-8-12-8s-10 2-12 8z" fill="' + color + '"/>';
+      if (style === "curly") return '<circle cx="24" cy="20" r="6" fill="' + color + '"/><circle cx="32" cy="15" r="7" fill="' + color + '"/><circle cx="41" cy="20" r="6" fill="' + color + '"/><circle cx="22" cy="28" r="5" fill="' + color + '"/><circle cx="43" cy="28" r="5" fill="' + color + '"/>';
+      return '<path d="M20 29c1-12 6-17 12-17s11 5 12 17c-3-6-7-8-12-8s-9 2-12 8z" fill="' + color + '"/>';
+    }
+
+    function face(index) {
+      var look = looks[index];
+      var glasses = look.glasses
+        ? '<rect x="22" y="27" width="8" height="5.5" rx="1.2" fill="none" stroke="#1a1a1a" stroke-width="1.3"/><rect x="34" y="27" width="8" height="5.5" rx="1.2" fill="none" stroke="#1a1a1a" stroke-width="1.3"/><path d="M30 29.5h4" stroke="#1a1a1a" stroke-width="1.1"/>'
+        : "";
+      return '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="' + look.shirt + '"/><circle cx="32" cy="30" r="14" fill="' + look.skin + '"/><ellipse cx="32" cy="48" rx="16" ry="12" fill="' + look.skin + '"/>' + hair(look.style, look.hair) + '<circle cx="27" cy="30" r="1.15" fill="#2a211c"/><circle cx="37" cy="30" r="1.15" fill="#2a211c"/>' + glasses + "</svg>";
+    }
+
+    function avatar(index, size) {
+      return '<span class="av" style="--s:' + size + 'px" title="' + names[index] + '">' + face(index) + "</span>";
+    }
+
+    function caption(ids) {
+      var firsts = ids.map(function (id) { return names[id]; });
+      if (firsts.length <= 3) return firsts.join(", ");
+      return firsts[0] + " +" + (firsts.length - 1);
+    }
+
+    function mark(kind) {
+      if (kind === "moon") return '<svg class="mark" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M9.2 1.8a5.4 5.4 0 1 0 4.6 8.8A4.4 4.4 0 1 1 9.2 1.8z"/></svg>';
+      if (kind === "cloud") return '<svg class="mark" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M5.1 12.2h6a2.7 2.7 0 0 0 .3-5.4 3.5 3.5 0 0 0-6.7 1 2.2 2.2 0 0 0 .4 4.4z"/></svg>';
+      return '<svg class="mark" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.3" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M8 1.5v1.7M8 12.8v1.7M1.5 8h1.7M12.8 8h1.7M3.3 3.3l1.2 1.2M11.5 11.5l1.2 1.2M12.7 3.3l-1.2 1.2M4.5 11.5l-1.2 1.2"/></g></svg>';
+    }
+
+    function pile(ids, size) {
+      var overlap = ids.length > 3;
+      var limit = overlap ? 3 : ids.length;
+      var extra = ids.length - limit;
+      var html = ids.slice(0, limit).map(function (id) { return avatar(id, size); }).join("");
+      if (extra > 0) html += '<span class="plus" style="--s:' + size + 'px" title="' + ids.slice(limit).map(function (id) { return names[id]; }).join(", ") + '">+' + extra + "</span>";
+      return '<div class="pile ' + (overlap ? "pile-overlap" : "pile-apart") + '">' + html + "</div>";
+    }
+
+    function ring(fraction, person) {
+      var r = 16;
+      var c = 2 * Math.PI * r;
+      var dash = Math.max(0, Math.min(1, fraction)) * c;
+      return '<div class="ring-wrap">' +
+        '<svg class="ring" viewBox="0 0 44 44" aria-hidden="true"><circle class="track" cx="22" cy="22" r="16"/><circle class="fill" cx="22" cy="22" r="16" stroke-dasharray="' + dash.toFixed(2) + " " + c.toFixed(2) + '" transform="rotate(-90 22 22)"/></svg>' +
+        avatar(person, 24) +
+        "</div>";
+    }
+
+    function miniRing(fraction) {
+      var r = 10;
+      var c = 2 * Math.PI * r;
+      var dash = Math.max(0, Math.min(1, fraction)) * c;
+      return '<svg class="mini-ring" viewBox="0 0 28 28" aria-hidden="true"><circle class="track" cx="14" cy="14" r="10"/><circle class="fill" cx="14" cy="14" r="10" stroke-dasharray="' + dash.toFixed(2) + " " + c.toFixed(2) + '" transform="rotate(-90 14 14)"/></svg>';
+    }
+
+    function dial(fraction, label) {
+      var ticks = 26;
+      var lines = "";
+      for (var i = 0; i < ticks; i++) {
+        var t = i / (ticks - 1);
+        var ang = Math.PI + t * Math.PI;
+        var on = t <= fraction;
+        var x1 = (36 + Math.cos(ang) * 18).toFixed(1);
+        var y1 = (28 + Math.sin(ang) * 18).toFixed(1);
+        var x2 = (36 + Math.cos(ang) * 25).toFixed(1);
+        var y2 = (28 + Math.sin(ang) * 25).toFixed(1);
+        lines += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" class="' + (on ? "on" : "off") + '"/>';
+      }
+      return '<svg class="dial" viewBox="0 0 72 46" aria-hidden="true">' + lines + '<text x="36" y="42" text-anchor="middle">' + label + "</text></svg>";
+    }
+
+    function extraFaces(group) {
+      var rest = group.people.slice(1, 3);
+      var hidden = group.people.length - 1 - rest.length;
+      var html = rest.map(function (id) { return avatar(id, 18); }).join("");
+      if (hidden > 0) html += '<span class="plus" style="--s:18px">+' + hidden + "</span>";
+      html += mark(group.mark);
+      return '<div class="acc">' + html + "</div>";
+    }
+
+    function fit(kind, units) {
+      if (kind === "rows") return units <= 4 ? 3 : units <= 8 ? 6 : 9;
+      if (kind === "tiles") return units <= 4 ? 1 : units <= 8 ? 2 : units === 9 ? 3 : 4;
+      if (kind === "gauges") return units <= 3 ? 1 : units <= 4 ? 2 : units <= 6 ? 3 : 4;
+      return units <= 4 ? 1 : units === 6 ? 2 : units === 12 ? 4 : 3;
+    }
+
+    function frame(units) {
+      return Math.min(frames[units], document.querySelector("main").clientWidth);
+    }
+
+    function leftover(count) {
+      if (count >= groups.length) return "";
+      var rest = groups.slice(count).map(function (group) {
+        return group.time + " · " + caption(group.people);
+      });
+      return '<p class="more">Next page: ' + rest.join(". ") + ".</p>";
+    }
+
+    function shell(units, inner, count) {
+      return '<div class="widget" style="width:' + frame(units) + 'px">' + inner + "</div>" +
+        '<p class="size-label">' + widthNames[units] + " · " + units + " of 12 units · " + Math.min(count, groups.length) + " of " + groups.length + " groups</p>" +
+        leftover(count);
+    }
+
+    function renderPile() {
+      document.getElementById("pile").innerHTML = '<div class="clusters">' + groups.map(function (group) {
+        return '<div class="cluster"><div class="time">' + group.time + "</div>" + pile(group.people, 32) + '<div class="names">' + caption(group.people) + "</div></div>";
+      }).join("") + "</div>";
+    }
+
+    function render(units) {
+      var rowCount = fit("rows", units);
+      var rows = groups.slice(0, rowCount).map(function (group) {
+        return '<div class="row">' + avatar(group.people[0], 22) + '<div class="time">' + group.time + '</div><div class="names">' + caption(group.people) + "</div>" + mark(group.mark) + "</div>";
+      }).join("");
+      document.getElementById("rows").innerHTML = shell(units, '<div class="rows">' + rows + "</div>", rowCount);
+
+      var tileCount = fit("tiles", units);
+      var tiles = groups.slice(0, tileCount).map(function (group) {
+        return '<div class="tile"><div class="tile-top">' + avatar(group.people[0], 26) + '<div class="names">' + caption(group.people) + "</div>" + mark(group.mark) + '</div><div class="time">' + group.time + "</div></div>";
+      }).join("");
+      document.getElementById("tiles").innerHTML = shell(units, '<div class="tiles" style="grid-template-columns:repeat(' + tileCount + ',minmax(0,1fr))">' + tiles + "</div>", tileCount);
+
+      var faced = groups.slice(0, tileCount).map(function (group) {
+        return '<div class="tile"><div class="tile-top">' + avatar(group.people[0], 22) + '<div class="names">' + caption(group.people) + "</div>" + extraFaces(group) + '</div><div class="time">' + group.time + "</div></div>";
+      }).join("");
+      document.getElementById("tiles-faces").innerHTML = shell(units, '<div class="tiles" style="grid-template-columns:repeat(' + tileCount + ',minmax(0,1fr))">' + faced + "</div>", tileCount);
+
+      var gaugeCount = fit("gauges", units);
+      var rings = groups.slice(0, gaugeCount).map(function (group) {
+        return '<div class="gauge">' + ring(group.day, group.people[0]) + '<div class="copy"><div class="time">' + group.time + '</div><div class="names">' + caption(group.people) + "</div></div></div>";
+      }).join("");
+      document.getElementById("rings").innerHTML = shell(units, '<div class="gauges" style="grid-template-columns:repeat(' + gaugeCount + ',minmax(0,1fr))">' + rings + "</div>", gaugeCount);
+
+      var dials = groups.slice(0, gaugeCount).map(function (group) {
+        return '<div class="dial-item">' + dial(group.day, group.short) + '<div class="names">' + caption(group.people) + "</div></div>";
+      }).join("");
+      document.getElementById("dials").innerHTML = shell(units, '<div class="dials" style="grid-template-columns:repeat(' + gaugeCount + ',minmax(0,1fr))">' + dials + "</div>", gaugeCount);
+
+      var statCount = fit("stats", units);
+      var stats = groups.slice(0, statCount).map(function (group) {
+        return '<div class="stat' + (statCount === 1 ? " solo" : "") + '">' + miniRing(group.day) + '<div class="copy"><div class="time">' + group.time + '</div><div class="names">' + caption(group.people) + "</div></div></div>";
+      }).join("");
+      document.getElementById("stats").innerHTML = shell(units, '<div class="stats" style="grid-template-columns:repeat(' + statCount + ',minmax(0,1fr))">' + stats + "</div>", statCount);
+    }
+
+    renderPile();
+    render(12);
+    document.querySelectorAll('input[name="width"]').forEach(function (input) {
+      input.addEventListener("change", function () { render(Number(input.value)); });
+    });
+  </script>
+</body>
+</html>

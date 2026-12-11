@@ -1,0 +1,114 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "slack-timezones",
+  "title": "Slack Timezones",
+  "description": "See what time it is for your Slack teammates",
+  "icon": "extension-icon.png",
+  "author": "giovannibenussi",
+  "platforms": ["macOS", "Windows"],
+  "categories": ["Productivity"],
+  "license": "MIT",
+  "preferences": [
+    {
+      "name": "showFlag",
+      "title": "Country Flag",
+      "description": "Show a flag for each teammate's country.",
+      "type": "checkbox",
+      "required": false,
+      "default": false,
+      "label": "Show country flag"
+    },
+    {
+      "name": "showTimeZone",
+      "title": "Time Zone",
+      "description": "Show a short name such as ET or EST when that zone has one.",
+      "type": "checkbox",
+      "required": false,
+      "default": false,
+      "label": "Show time zone"
+    },
+    {
+      "name": "showSunAndMoon",
+      "title": "Sun and Moon",
+      "description": "Show the time of day before the time, such as a sun or moon.",
+      "type": "checkbox",
+      "required": false,
+      "default": true,
+      "label": "Show sun and moon"
+    },
+    {
+      "name": "showNames",
+      "title": "Names",
+      "description": "Show teammate names next to their time.",
+      "type": "checkbox",
+      "required": false,
+      "default": false,
+      "label": "Show names"
+    },
+    {
+      "name": "copyFormat",
+      "title": "Copied Time",
+      "description": "How a copied time is phrased. With one zone, your time means that zone. With several, each place is named.",
+      "type": "dropdown",
+      "required": false,
+      "default": "place",
+      "data": [
+        { "title": "12:00 PM Chile (11:00 AM Manaus)", "value": "place" },
+        { "title": "11:00 AM Manaus", "value": "place-only" },
+        { "title": "11:00 AM your time", "value": "your-time" },
+        { "title": "12:00 PM my time (11:00 AM your time)", "value": "mine-and-yours" }
+      ]
+    },
+    {
+      "name": "use12HourClock",
+      "title": "12-Hour Clock",
+      "description": "Show times with AM and PM. Off uses a 24-hour clock.",
+      "type": "checkbox",
+      "required": false,
+      "default": false,
+      "label": "Use a 12-hour clock"
+    }
+  ],
+  "commands": [
+    {
+      "name": "connect-slack",
+      "title": "Connect Slack",
+      "description": "Sign in to Slack to see teammate times",
+      "mode": "no-view"
+    },
+    {
+      "name": "pin-members",
+      "title": "Pin Members",
+      "description": "Choose who stays at the top of the widget",
+      "mode": "view"
+    }
+  ],
+  "widgets": [
+    {
+      "name": "team-times",
+      "title": "Team Times",
+      "description": "Local time for each teammate",
+      "interval": "1m"
+    }
+  ],
+  "dependencies": {
+    "@raycast/api": "^2.16.1",
+    "@raycast/utils": "^2.3.3"
+  },
+  "devDependencies": {
+    "@raycast/eslint-config": "^2.2.0",
+    "@types/node": "26.6.5",
+    "@types/react": "19.3.0",
+    "eslint": "^9.22.0",
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.2"
+  },
+  "scripts": {
+    "build": "ray build",
+    "dev": "ray develop",
+    "fix-lint": "ray lint --fix",
+    "lint": "ray lint",
+    "prepublishOnly": "echo \"\\n\\nIt seems like you are trying to publish the Raycast extension to npm.\\n\\nIf you did intend to publish it to npm, remove the \\`prepublishOnly\\` script and rerun \\`npm publish\\` again.\\nIf you wanted to publish it to the Raycast Store instead, use \\`npm run publish\\` instead.\\n\\n\" && exit 1",
+    "publish": "npx @raycast/api@latest publish"
+  }
+}

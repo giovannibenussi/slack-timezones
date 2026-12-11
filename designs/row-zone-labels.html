@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zone on the row</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --page: light-dark(#ececee, #0c0c0e);
+      --ink: light-dark(#1d1d1f, #f5f5f7);
+      --muted: light-dark(#8a8a8e, #98989f);
+      --card: light-dark(#ffffff, #1c1c1e);
+      --line: light-dark(#ececef, #2e2e32);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page); color: var(--ink); }
+    main { width: min(760px, calc(100% - 32px)); margin: 0 auto; padding: 36px 0 64px; }
+    h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.03em; margin: 0 0 8px; }
+    h2 { font-size: 15px; font-weight: 600; letter-spacing: -0.02em; margin: 0; }
+    p { margin: 0; }
+    .lede, .note { color: var(--muted); font-size: 13px; line-height: 1.45; max-width: 62ch; }
+    .block { margin-top: 28px; }
+    .note { margin-top: 8px; }
+    .widget {
+      width: min(420px, 100%);
+      margin-top: 10px;
+      background: var(--card);
+      border-radius: 16px;
+      padding: 6px 14px;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 40px;
+      min-width: 0;
+    }
+    .time {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .zone, .names { font-size: 14px; color: var(--muted); white-space: nowrap; }
+    .names { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .grow { flex: 1; }
+    .col-time { width: 72px; flex: none; }
+    .col-zone { width: 92px; flex: none; overflow: hidden; text-overflow: ellipsis; }
+    .end { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none; }
+    .av {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      overflow: hidden;
+      flex: none;
+      background: var(--line);
+    }
+    .av svg { width: 100%; height: 100%; display: block; }
+    .mark { width: 16px; height: 16px; color: var(--muted); flex: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Zone on the row</h1>
+    <p class="lede">Photo, time, names, and the day mark stay put. These cards add a city or a short zone in the three places a list row allows: after the time, inside the time, or at the end.</p>
+
+    <section class="block">
+      <h2>ET, CT, PT after the time</h2>
+      <div class="widget" id="letters-after"></div>
+      <p class="note">São Paulo and Santiago have no ET-style name, so that row says GMT-3. Spoken US names drop the daylight letter: ET rather than EST, PT rather than PST.</p>
+    </section>
+
+    <section class="block">
+      <h2>Letters on the time</h2>
+      <div class="widget" id="letters-on"></div>
+      <p class="note">The zone is part of the title, so 9:50 PM GMT-3 is one string. The names start further right on the longer zones.</p>
+    </section>
+
+    <section class="block">
+      <h2>Letters at the end</h2>
+      <div class="widget" id="letters-end"></div>
+      <p class="note">The names stay next to the time, as in the card you picked. The zone sits in front of the day mark.</p>
+    </section>
+
+    <section class="block">
+      <h2>City after the time</h2>
+      <div class="widget" id="city-after"></div>
+      <p class="note">The 9:50 PM row uses São Paulo. Mateo is in Santiago, on the same clock.</p>
+    </section>
+
+    <section class="block">
+      <h2>GMT offset after the time</h2>
+      <div class="widget" id="gmt-after"></div>
+      <p class="note">This is the short zone name on this Mac: GMT-3, GMT-5, GMT-6, GMT-7, GMT-8. An en-US locale would say EST, CST, MST, and PST for the US rows, and still GMT-3 for São Paulo.</p>
+    </section>
+  </main>
+  <script>
+    var looks = [
+      { skin: "#f0c7a8", hair: "#3a2418", shirt: "#31425f", style: "bob" },
+      { skin: "#e0b08a", hair: "#1c1c1c", shirt: "#3a3a3a", style: "short", glasses: true },
+      { skin: "#f3d2b5", hair: "#24160f", shirt: "#6e3344", style: "long" },
+      { skin: "#c48a62", hair: "#1a120e", shirt: "#2f4a3a", style: "short" },
+      { skin: "#c6865a", hair: "#1a120e", shirt: "#4a3d66", style: "bun" },
+      { skin: "#f6d3b8", hair: "#241810", shirt: "#8a4634", style: "bob" },
+      { skin: "#f2c9a8", hair: "#6a4428", shirt: "#2c4d6e", style: "short", glasses: true },
+      { skin: "#f7d7b8", hair: "#c4a15a", shirt: "#2f5c58", style: "short" },
+      { skin: "#efc7a4", hair: "#1c1c1c", shirt: "#4d5560", style: "curly" },
+      { skin: "#8d5a3c", hair: "#140e0c", shirt: "#a07a32", style: "short" },
+      { skin: "#f8dcc6", hair: "#a24b32", shirt: "#35543e", style: "long" },
+      { skin: "#d9a57a", hair: "#2a1c14", shirt: "#5c4636", style: "curly", glasses: true }
+    ];
+    var groups = [
+      { time: "9:50 PM", people: [0], extra: 4, letter: "GMT-3", city: "São Paulo", gmt: "GMT-3", mark: "moon" },
+      { time: "7:50 PM", people: [5], extra: 0, letter: "ET", city: "New York", gmt: "GMT-5", mark: "cloud" },
+      { time: "6:50 PM", people: [6, 7], extra: 0, letter: "CT", city: "Chicago", gmt: "GMT-6", mark: "cloud" },
+      { time: "5:50 PM", people: [8, 9, 10], extra: 0, letter: "MT", city: "Denver", gmt: "GMT-7", mark: "sun" },
+      { time: "4:50 PM", people: [11], extra: 0, letter: "PT", city: "Los Angeles", gmt: "GMT-8", mark: "sun" }
+    ];
+    var names = ["Ana", "Mateo", "Camila", "Luis", "Priya", "Maya", "Jordan", "Quinn", "Riley", "Noah", "Avery", "Sam"];
+
+    function hair(style, color) {
+      if (style === "bob") return '<path d="M18 31c1-13 7-19 14-19s13 6 14 19c-1 1-4-1-6-3 0 7-2 12-8 12s-8-5-8-12c-2 2-5 4-6 3z" fill="' + color + '"/>';
+      if (style === "long") return '<path d="M19 30c1-13 6-18 13-18s12 5 13 18c0 8-1 16-4 20-2-8-3-12-9-12s-7 4-9 12c-3-4-4-12-4-20z" fill="' + color + '"/>';
+      if (style === "bun") return '<circle cx="32" cy="11" r="6" fill="' + color + '"/><path d="M20 30c1-12 6-16 12-16s11 4 12 16c-2-6-6-8-12-8s-10 2-12 8z" fill="' + color + '"/>';
+      if (style === "curly") return '<circle cx="24" cy="20" r="6" fill="' + color + '"/><circle cx="32" cy="15" r="7" fill="' + color + '"/><circle cx="41" cy="20" r="6" fill="' + color + '"/><circle cx="22" cy="28" r="5" fill="' + color + '"/><circle cx="43" cy="28" r="5" fill="' + color + '"/>';
+      return '<path d="M20 29c1-12 6-17 12-17s11 5 12 17c-3-6-7-8-12-8s-9 2-12 8z" fill="' + color + '"/>';
+    }
+
+    function face(index) {
+      var look = looks[index];
+      var glasses = look.glasses
+        ? '<rect x="22" y="27" width="8" height="5.5" rx="1.2" fill="none" stroke="#1a1a1a" stroke-width="1.3"/><rect x="34" y="27" width="8" height="5.5" rx="1.2" fill="none" stroke="#1a1a1a" stroke-width="1.3"/><path d="M30 29.5h4" stroke="#1a1a1a" stroke-width="1.1"/>'
+        : "";
+      return '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="' + look.shirt + '"/><circle cx="32" cy="30" r="14" fill="' + look.skin + '"/><ellipse cx="32" cy="48" rx="16" ry="12" fill="' + look.skin + '"/>' + hair(look.style, look.hair) + '<circle cx="27" cy="30" r="1.15" fill="#2a211c"/><circle cx="37" cy="30" r="1.15" fill="#2a211c"/>' + glasses + "</svg>";
+    }
+
+    function mark(kind) {
+      if (kind === "moon") return '<svg class="mark" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M9.2 2.2a4.6 4.6 0 1 0 4.2 7.2A4 4 0 1 1 9.2 2.2z"/></svg>';
+      if (kind === "cloud") return '<svg class="mark" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M5.2 12h5.8a2.5 2.5 0 0 0 .3-5 3.2 3.2 0 0 0-6.1.9A2 2 0 0 0 5.2 12z"/></svg>';
+      return '<svg class="mark" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.1" fill="none" stroke="currentColor" stroke-width="1.3"/><g fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M8 1.6v1.6M8 12.8v1.6M1.6 8h1.6M12.8 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1"/></g></svg>';
+    }
+
+    function label(group) {
+      var shown = group.people.map(function (id) { return names[id]; }).join(", ");
+      if (group.extra > 0) return names[group.people[0]] + " +" + group.extra;
+      return shown;
+    }
+
+    function row(group, mode) {
+      var photo = '<span class="av" title="' + names[group.people[0]] + '">' + face(group.people[0]) + "</span>";
+      var namesHtml = '<span class="names">' + label(group) + "</span>";
+      var icon = mark(group.mark);
+      if (mode === "letters-after") {
+        return '<div class="row">' + photo + '<span class="time col-time">' + group.time + '</span><span class="zone col-zone">' + group.letter + "</span>" + namesHtml + '<span class="end">' + icon + "</span></div>";
+      }
+      if (mode === "letters-on") {
+        return '<div class="row">' + photo + '<span class="time">' + group.time + " " + group.letter + "</span>" + namesHtml + '<span class="end">' + icon + "</span></div>";
+      }
+      if (mode === "letters-end") {
+        return '<div class="row">' + photo + '<span class="time col-time">' + group.time + "</span>" + namesHtml + '<span class="end"><span class="zone">' + group.letter + "</span>" + icon + "</span></div>";
+      }
+      if (mode === "city-after") {
+        return '<div class="row">' + photo + '<span class="time col-time">' + group.time + '</span><span class="zone col-zone">' + group.city + "</span>" + namesHtml + '<span class="end">' + icon + "</span></div>";
+      }
+      return '<div class="row">' + photo + '<span class="time col-time">' + group.time + '</span><span class="zone col-zone">' + group.gmt + "</span>" + namesHtml + '<span class="end">' + icon + "</span></div>";
+    }
+
+    ["letters-after", "letters-on", "letters-end", "city-after", "gmt-after"].forEach(function (mode) {
+      document.getElementById(mode).innerHTML = groups.map(function (group) { return row(group, mode); }).join("");
+    });
+  </script>
+</body>
+</html>
